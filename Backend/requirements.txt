@@ -5,7 +5,7 @@ asyncpg==0.31.0
 alembic==1.18.4
 pydantic-settings==2.14.1
 python-jose[cryptography]==3.5.0
-python-multipart==0.0.21
+python-multipart==0.0.34
 boto3==1.42.12
 slowapi==0.1.9
 reportlab==4.4.5
@@ -16,3 +16,8 @@ mailersend==2.0.3
 pytest==9.0.3
 pytest-asyncio==1.4.0
 pytest-cov==7.0.0
+# Security floors for transitive dependencies (Shield, 2026-11-28).
+pillow>=13.0.0
+certifi>=2026.10.18
+dnspython>=2.9.2
+pyasn1>=0.6.5
