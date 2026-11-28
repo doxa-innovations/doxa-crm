@@ -6,13 +6,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
@@ -34,16 +28,10 @@ interface LeadActivityDialogProps {
 }
 
 function fieldError(message?: string) {
-  return message ? (
-    <p className="mt-1 text-xs text-red-600">{message}</p>
-  ) : null;
+  return message ? <p className="mt-1 text-xs text-red-600">{message}</p> : null;
 }
 
-export function LeadActivityDialog({
-  leadId,
-  onOpenChange,
-  open,
-}: LeadActivityDialogProps) {
+export function LeadActivityDialog({ leadId, onOpenChange, open }: LeadActivityDialogProps) {
   const queryClient = useQueryClient();
   const form = useForm<ActivityFormValues>({
     defaultValues: {
@@ -65,9 +53,7 @@ export function LeadActivityDialog({
       }),
     onSuccess: () => {
       form.reset();
-      void queryClient.invalidateQueries({
-        queryKey: ["leads", "activities", leadId],
-      });
+      void queryClient.invalidateQueries({ queryKey: ["leads", "activities", leadId] });
       onOpenChange(false);
     },
   });
@@ -77,16 +63,9 @@ export function LeadActivityDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Log Activity</DialogTitle>
-          <DialogDescription>
-            Add a call, email, meeting, or note to this lead.
-          </DialogDescription>
+          <DialogDescription>Add a call, email, meeting, or note to this lead.</DialogDescription>
         </DialogHeader>
-        <form
-          className="grid gap-4"
-          onSubmit={form.handleSubmit((values) =>
-            createActivity.mutate(values),
-          )}
-        >
+        <form className="grid gap-4" onSubmit={form.handleSubmit((values) => createActivity.mutate(values))}>
           <div>
             <Label htmlFor="lead_activity_type">Type</Label>
             <select
@@ -118,24 +97,12 @@ export function LeadActivityDialog({
             <Label htmlFor="lead_activity_outcome">Outcome</Label>
             <Input id="lead_activity_outcome" {...form.register("outcome")} />
           </div>
-          {createActivity.isError ? (
-            <div className="rounded-md bg-red-50 p-3 text-sm text-red-700">
-              Could not log activity.
-            </div>
-          ) : null}
+          {createActivity.isError ? <div className="rounded-md bg-red-50 p-3 text-sm text-red-700">Could not log activity.</div> : null}
           <div className="flex justify-end gap-3">
-            <Button
-              onClick={() => onOpenChange(false)}
-              type="button"
-              variant="outline"
-            >
+            <Button onClick={() => onOpenChange(false)} type="button" variant="outline">
               Cancel
             </Button>
-            <Button
-              className="bg-[var(--primary)] hover:bg-blue-700"
-              disabled={createActivity.isPending}
-              type="submit"
-            >
+            <Button className="bg-[#2563EB] hover:bg-blue-700" disabled={createActivity.isPending} type="submit">
               Save Activity
             </Button>
           </div>

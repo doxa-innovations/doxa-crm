@@ -1,9 +1,4 @@
 "use client";
-import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
-import {
-  useRecordOptions,
-  RecordOptionsStatus,
-} from "@/hooks/useRecordOptions";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,23 +10,9 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Sheet,
-  SheetBody,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { api, apiErrorDetail } from "@/lib/api";
-import type {
-  Account,
-  Project,
-  ProjectCreate,
-  ProjectUpdate,
-  User,
-} from "@/types/api";
+import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { api } from "@/lib/api";
+import type { Account, Project, ProjectCreate, ProjectUpdate, User } from "@/types/api";
 
 const projectFormSchema = z.object({
   account_id: z.string().min(1, "Account is required."),
@@ -40,8 +21,7 @@ const projectFormSchema = z.object({
   owner_id: z.string().optional(),
   start_date: z.string().min(1, "Start date is required."),
 });
-const dateInputClassName =
-  "[color-scheme:light] [&::-webkit-calendar-picker-indicator]:h-5 [&::-webkit-calendar-picker-indicator]:w-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-100";
+const dateInputClassName = "[color-scheme:light] [&::-webkit-calendar-picker-indicator]:h-5 [&::-webkit-calendar-picker-indicator]:w-5 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-100";
 
 type ProjectFormValues = z.infer<typeof projectFormSchema>;
 
@@ -88,16 +68,8 @@ function valuesFromProject(project?: Project | null): ProjectFormValues {
   };
 }
 
-function fieldError(message?: string, field?: string) {
-  return message ? (
-    <p
-      id={field ? `${field}-error` : undefined}
-      role="alert"
-      className="mt-1 text-xs text-red-600"
-    >
-      {message}
-    </p>
-  ) : null;
+function fieldError(message?: string) {
+  return message ? <p className="mt-1 text-xs text-red-600">{message}</p> : null;
 }
 
 function buildCreatePayload(values: ProjectFormValues): ProjectCreate {
@@ -121,25 +93,14 @@ function buildUpdatePayload(values: ProjectFormValues): ProjectUpdate {
   };
 }
 
-export function ProjectForm({
-  onOpenChange,
-  onSaved,
-  open,
-  project,
-}: ProjectFormProps) {
+export function ProjectForm({ onOpenChange, onSaved, open, project }: ProjectFormProps) {
   const queryClient = useQueryClient();
-  const [accountSearch, setAccountSearch] = useState(
-    project?.account_name ?? "",
-  );
+  const [accountSearch, setAccountSearch] = useState(project?.account_name ?? "");
   const debouncedAccountSearch = useDebouncedValue(accountSearch, 300);
   const form = useForm<ProjectFormValues>({
     defaultValues: valuesFromProject(project),
     resolver: zodResolver(projectFormSchema),
   });
-  const confirmDiscard = useUnsavedChanges(open && form.formState.isDirty);
-  const handleOpenChange = (next: boolean) => {
-    if (next || confirmDiscard()) onOpenChange(next);
-  };
 
   useEffect(() => {
     if (open) {
@@ -148,28 +109,20 @@ export function ProjectForm({
     }
   }, [form, open, project]);
 
-  const accountsQuery = useRecordOptions<Account>(
-    "/accounts/",
-    { page_size: 100, search: debouncedAccountSearch || undefined },
-    ["accounts", "project-form", debouncedAccountSearch],
-  );
+  const accountsQuery = useQuery({
+    queryFn: () => api.get<Account[]>("/accounts/", { page_size: 100, search: debouncedAccountSearch || undefined }),
+    queryKey: ["accounts", "project-form", debouncedAccountSearch],
+  });
   const usersQuery = useQuery({
-    queryFn: () => api.get<User[]>("/users/directory"),
+    queryFn: () => api.get<User[]>("/users/"),
     queryKey: ["users", "project-form"],
     retry: false,
   });
 
   const accountOptions = useMemo<AccountOption[]>(() => {
-    const options = (accountsQuery.data ?? []).map((account) => ({
-      id: account.id,
-      name: account.name,
-    }));
+    const options = (accountsQuery.data ?? []).map((account) => ({ id: account.id, name: account.name }));
 
-    if (
-      project?.account_id &&
-      project.account_name &&
-      !options.some((account) => account.id === project.account_id)
-    ) {
+    if (project?.account_id && project.account_name && !options.some((account) => account.id === project.account_id)) {
       options.unshift({ id: project.account_id, name: project.account_name });
     }
 
@@ -178,32 +131,18 @@ export function ProjectForm({
       return options;
     }
 
-    return options.filter((account) =>
-      account.name.toLowerCase().includes(normalizedSearch),
-    );
-  }, [
-    accountsQuery.data,
-    debouncedAccountSearch,
-    project?.account_id,
-    project?.account_name,
-  ]);
+    return options.filter((account) => account.name.toLowerCase().includes(normalizedSearch));
+  }, [accountsQuery.data, debouncedAccountSearch, project?.account_id, project?.account_name]);
 
   const saveProject = useMutation({
     mutationFn: (values: ProjectFormValues) => {
       if (project) {
-        return api.patch<Project, ProjectUpdate>(
-          `/projects/${project.id}`,
-          buildUpdatePayload(values),
-        );
+        return api.patch<Project, ProjectUpdate>(`/projects/${project.id}`, buildUpdatePayload(values));
       }
 
-      return api.post<Project, ProjectCreate>(
-        "/projects/",
-        buildCreatePayload(values),
-      );
+      return api.post<Project, ProjectCreate>("/projects/", buildCreatePayload(values));
     },
     onSuccess: (savedProject) => {
-      form.reset(form.getValues());
       void queryClient.invalidateQueries({ queryKey: ["projects"] });
       void queryClient.invalidateQueries({ queryKey: ["reports"] });
       onSaved?.(savedProject);
@@ -214,33 +153,18 @@ export function ProjectForm({
   const submitting = saveProject.isPending;
 
   return (
-    <Sheet onOpenChange={handleOpenChange} open={open}>
+    <Sheet onOpenChange={onOpenChange} open={open}>
       <SheetContent>
         <SheetHeader>
           <SheetTitle>{project ? "Edit Project" : "New Project"}</SheetTitle>
-          <SheetDescription>
-            {project
-              ? "Update project ownership and timeline."
-              : "Create a customer delivery project."}
-          </SheetDescription>
+          <SheetDescription>{project ? "Update project ownership and timeline." : "Create a customer delivery project."}</SheetDescription>
         </SheetHeader>
-        <form
-          className="flex min-h-0 flex-1 flex-col"
-          onSubmit={form.handleSubmit((values) => saveProject.mutate(values))}
-        >
+        <form className="flex min-h-0 flex-1 flex-col" onSubmit={form.handleSubmit((values) => saveProject.mutate(values))}>
           <SheetBody className="space-y-5">
             <div>
               <Label htmlFor="project_name">Name</Label>
-              <Input
-                id="project_name"
-                disabled={submitting}
-                aria-invalid={Boolean(form.formState.errors.name)}
-                aria-describedby={
-                  form.formState.errors.name ? "name-error" : undefined
-                }
-                {...form.register("name")}
-              />
-              {fieldError(form.formState.errors.name?.message, "name")}
+              <Input id="project_name" disabled={submitting} {...form.register("name")} />
+              {fieldError(form.formState.errors.name?.message)}
             </div>
 
             <div>
@@ -249,20 +173,12 @@ export function ProjectForm({
                 id="project_account_search"
                 disabled={submitting || Boolean(project)}
                 onChange={(event) => setAccountSearch(event.target.value)}
-                aria-label="Search accounts"
                 placeholder="Search accounts"
                 value={accountSearch}
               />
               <select
                 className="mt-2 h-10 w-full rounded-md border border-[var(--input)] bg-white px-3 text-sm text-slate-950"
                 disabled={submitting || Boolean(project)}
-                aria-invalid={Boolean(form.formState.errors.account_id)}
-                aria-describedby={
-                  form.formState.errors.account_id
-                    ? "account_id-error"
-                    : undefined
-                }
-                aria-label="Account"
                 {...form.register("account_id")}
               >
                 <option value="">Choose account</option>
@@ -272,52 +188,19 @@ export function ProjectForm({
                   </option>
                 ))}
               </select>
-              {fieldError(
-                form.formState.errors.account_id?.message,
-                "account_id",
-              )}
+              {fieldError(form.formState.errors.account_id?.message)}
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label htmlFor="project_start_date">Start Date</Label>
-                <Input
-                  className={dateInputClassName}
-                  id="project_start_date"
-                  disabled={submitting}
-                  type="date"
-                  aria-invalid={Boolean(form.formState.errors.start_date)}
-                  aria-describedby={
-                    form.formState.errors.start_date
-                      ? "start_date-error"
-                      : undefined
-                  }
-                  {...form.register("start_date")}
-                />
-                {fieldError(
-                  form.formState.errors.start_date?.message,
-                  "start_date",
-                )}
+                <Input className={dateInputClassName} id="project_start_date" disabled={submitting} type="date" {...form.register("start_date")} />
+                {fieldError(form.formState.errors.start_date?.message)}
               </div>
               <div>
                 <Label htmlFor="project_end_date">End Date</Label>
-                <Input
-                  className={dateInputClassName}
-                  id="project_end_date"
-                  disabled={submitting}
-                  type="date"
-                  aria-invalid={Boolean(form.formState.errors.end_date)}
-                  aria-describedby={
-                    form.formState.errors.end_date
-                      ? "end_date-error"
-                      : undefined
-                  }
-                  {...form.register("end_date")}
-                />
-                {fieldError(
-                  form.formState.errors.end_date?.message,
-                  "end_date",
-                )}
+                <Input className={dateInputClassName} id="project_end_date" disabled={submitting} type="date" {...form.register("end_date")} />
+                {fieldError(form.formState.errors.end_date?.message)}
               </div>
             </div>
 
@@ -327,10 +210,6 @@ export function ProjectForm({
                 className="h-10 w-full rounded-md border border-[var(--input)] bg-white px-3 text-sm text-slate-950"
                 disabled={submitting}
                 id="project_owner"
-                aria-invalid={Boolean(form.formState.errors.owner_id)}
-                aria-describedby={
-                  form.formState.errors.owner_id ? "owner_id-error" : undefined
-                }
                 {...form.register("owner_id")}
               >
                 <option value="">Current user</option>
@@ -344,29 +223,13 @@ export function ProjectForm({
               </select>
             </div>
 
-            {saveProject.isError ? (
-              <div className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-                {apiErrorDetail(saveProject.error, "Could not save project.")}
-              </div>
-            ) : null}
-            <div className="flex flex-wrap gap-2">
-              <RecordOptionsStatus query={accountsQuery} label="accounts" />
-            </div>
+            {saveProject.isError ? <div className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">Could not save project.</div> : null}
           </SheetBody>
           <SheetFooter>
-            <Button
-              disabled={submitting}
-              onClick={() => handleOpenChange(false)}
-              type="button"
-              variant="outline"
-            >
+            <Button disabled={submitting} onClick={() => onOpenChange(false)} type="button" variant="outline">
               Cancel
             </Button>
-            <Button
-              className="bg-[var(--primary)] hover:bg-blue-700"
-              disabled={submitting}
-              type="submit"
-            >
+            <Button className="bg-[#2563EB] hover:bg-blue-700" disabled={submitting} type="submit">
               <Save className="h-4 w-4" aria-hidden="true" />
               Save Project
             </Button>

@@ -9,7 +9,3 @@ coverage/
 *.log
 tsconfig.tsbuildinfo
 Dockerfile.local
-
-# Local QA artifacts
-/test-results/
-/playwright-report/
