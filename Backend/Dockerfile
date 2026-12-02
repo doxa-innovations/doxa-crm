@@ -4,7 +4,7 @@ ENV PIP_NO_CACHE_DIR=1
 
 WORKDIR /build
 
-RUN apt-get update \
+RUN echo "Debian packages of 2026-12-02" && apt-get update \
     && apt-get install -y --no-install-recommends build-essential \
     && rm -rf /var/lib/apt/lists/*
 
@@ -23,7 +23,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # Security updates newer than the base image (runtime stage only; build tools stay in the builder).
-RUN apt-get update \
+RUN echo "Debian packages of 2026-12-02" && apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
