@@ -4,7 +4,7 @@ ENV PIP_NO_CACHE_DIR=1
 
 WORKDIR /build
 
-RUN echo "Debian packages of 2026-12-02" && apt-get update \
+RUN echo "Debian packages of 2026-12-11" && apt-get update \
     && apt-get install -y --no-install-recommends build-essential \
     && rm -rf /var/lib/apt/lists/*
 
@@ -23,9 +23,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # Security updates newer than the base image (runtime stage only; build tools stay in the builder).
-RUN echo "Debian packages of 2026-12-02" && apt-get update \
+RUN echo "Debian packages of 2026-12-11" && apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
+
+# Installers are build tools; runtime only executes the installed application.
+RUN python -m pip uninstall --yes pip && rm -rf /usr/local/lib/python3.12/ensurepip
 
 COPY --from=builder /install /install
 COPY . .
