@@ -11,7 +11,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@doxa-innovations/watch": "^0.1.0",
+    "@doxa-innovations/watch": "https://github.com/doxa-innovations/doxa-watch-node/releases/download/v0.1.1/doxa-innovations-watch-0.1.1.tgz",
     "@hello-pangea/dnd": "^18.0.1",
     "@hookform/resolvers": "^5.4.0",
     "@radix-ui/react-dialog": "1.1.17",
